@@ -61,11 +61,11 @@ jobs:
       - name: Installer les dépendances
         run: npm ci
         env:
-          CYPRESS_INSTALL_BINARY: 0
+          CYPRESS_INSTALL_BINARY: 0   # inutile pour le lint, gagne du temps
       - name: Lint (ESLint)
         run: npm run lint
 
-  # ── Tests E2E & Accessibilité Playwright/pytest (backend + frontend démarrés) ──
+  # ── Tests E2E Cypress (backend + frontend démarrés) ────────────────────
   e2e:
     runs-on: ubuntu-latest
     steps:
@@ -87,31 +87,37 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           python seed.py
-          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > ../backend.log 2>&1 &
+          nohup uvicorn app.main:app --port 8000 > ../backend.log 2>&1 &
 
       - name: Installer le frontend
         working-directory: frontend
         run: npm ci
-        env:
-          CYPRESS_INSTALL_BINARY: 0
 
       - name: Démarrer le frontend
         working-directory: frontend
+        # --host 127.0.0.1 : sinon Vite n'écoute que sur ::1 (IPv6) et wait-on,
+        # qui interroge 127.0.0.1, ne le voit jamais.
         run: nohup npm run dev -- --host 127.0.0.1 > ../frontend.log 2>&1 &
 
-      - name: Installer Playwright et les dépendances de test Python
-        run: |
-          pip install pytest pytest-playwright axe-playwright-python
-          playwright install chromium --with-deps
-
       - name: Attendre que backend et frontend répondent
+        # http-get:// : wait-on envoie des HEAD par défaut, or /health
+        # n'accepte que GET (HEAD → 405) et ne serait jamais considéré prêt.
         run: npx --yes wait-on --timeout 60000 http-get://127.0.0.1:5173 http-get://127.0.0.1:8000/api/v1/health
 
-      - name: Tests E2E et accessibilité (pytest + Playwright)
-        run: pytest frontend/tests/tE2E/ -v
+      - name: Tests Cypress (headless)
+        working-directory: frontend
+        run: npx cypress run
 
       - name: Logs des serveurs (en cas d'échec)
         if: failure()
         run: |
           echo "── backend ──"; cat backend.log || true
           echo "── frontend ──"; cat frontend.log || true
+
+      - name: Captures d'écran Cypress (en cas d'échec)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-screenshots
+          path: frontend/cypress/screenshots
+          if-no-files-found: ignore
