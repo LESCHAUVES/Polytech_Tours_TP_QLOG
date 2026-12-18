@@ -95,7 +95,7 @@ def test_tsp26_connexion_valide(page: Page):
     expect(page.get_by_test_id("welcome")).to_contain_text("Bienvenue Jean")
 
 
-@bug_connu("L'écran ajoute 1 aux tentatives restantes (LoginView.vue, attempts_remaining + 1)")
+@bug_connu("ANO-012 : L'écran ajoute 1 aux tentatives restantes (LoginView.vue, attempts_remaining + 1)")
 def test_tsp26_tentatives_restantes(page: Page):
     page.goto(f"{BASE_URL}/login")
     saisir_identifiants(page, JOUEUR[0], "Mauvais@2025!")
@@ -103,7 +103,7 @@ def test_tsp26_tentatives_restantes(page: Page):
     expect(page.get_by_test_id("attempts")).to_have_text("Tentatives restantes : 4")
 
 
-@bug_connu("Blocage au 6e échec au lieu du 5e (TSP66, auth.py : > au lieu de >=)")
+@bug_connu("ANO-013 : Blocage au 6e échec au lieu du 5e (TSP66, auth.py : > au lieu de >=)")
 def test_tsp26_blocage_au_5e_echec(page: Page):
     page.goto(f"{BASE_URL}/login")
     for _ in range(5):
@@ -148,7 +148,7 @@ def test_tsp28_jeton_invalide(player_page: Page):
     expect(player_page).to_have_url(URL_LOGIN)
 
 
-@bug_connu("Jeton expiré accepté (TSP64, security.py : verify_exp désactivé)")
+@bug_connu("ANO-014 : Jeton expiré accepté (TSP64, security.py : verify_exp désactivé)")
 def test_tsp28_jeton_expire(player_page: Page):
     # Signé avec la vraie clé : sinon il serait refusé pour sa signature, pas pour sa date.
     cle = os.environ.get("SECRET_KEY", "dev-secret-key-change-me-in-production")
@@ -205,7 +205,7 @@ def test_tsp30_planning(player_page: Page):
 
 
 # ── TSP31 ──
-@bug_connu("Le joueur voit tous les matchs par défaut (MatchesView.vue n'envoie pas my_matches)")
+@bug_connu("ANO-017 : Le joueur voit tous les matchs par défaut (MatchesView.vue n'envoie pas my_matches)")
 def test_tsp31_mes_matchs_par_defaut(player_page: Page):
     player_page.goto(f"{BASE_URL}/matches")
     expect(lignes(player_page).first).to_be_visible()
@@ -233,7 +233,7 @@ def test_tsp32_creation_match(admin_page: Page):
     expect(lignes(admin_page).last).to_contain_text("À venir")
 
 
-@bug_connu("Piste déjà occupée acceptée (create_match n'appelle pas _court_conflict)")
+@bug_connu("ANO-018 : Piste déjà occupée acceptée (create_match n'appelle pas _court_conflict)")
 def test_tsp32_piste_occupee_refusee(admin_page: Page):
     admin_page.goto(f"{BASE_URL}/matches")
     creer_match(admin_page, "Tech Corp", "Innov Ltd", piste=1)
@@ -353,7 +353,7 @@ def test_tsp37_mot_de_passe_temporaire_affiche(admin_page: Page):
     assert len(creer_compte_lucie(admin_page)) >= 12
 
 
-@bug_connu("Le mot de passe temporaire reste affiché au retour sur l'onglet Comptes (AdminView.vue)")
+@bug_connu("ANO-016 : Le mot de passe temporaire reste affiché au retour sur l'onglet Comptes (AdminView.vue)")
 def test_tsp37_affiche_une_seule_fois(admin_page: Page):
     creer_compte_lucie(admin_page)
     admin_page.get_by_test_id("tab-players").click()
@@ -362,14 +362,17 @@ def test_tsp37_affiche_une_seule_fois(admin_page: Page):
 
 
 # ── TSP38 ──
-@bug_connu("XSS stockée via le nom d'entreprise (TSP67, v-html dans AdminView et MatchesView)")
+@bug_connu("ANO-015 : XSS stockée via le nom d'entreprise (TSP67, v-html dans AdminView et MatchesView)")
 def test_tsp38_nom_malveillant(admin_page: Page):
     page = admin_page
     piege = "Acme<img src=x onerror=alert(1)>"
     alertes = []
-    page.on("dialog", lambda d: (alertes.append(d.message), d.dismiss()))
+    # Alerte notée sans ouvrir de fenêtre : ouverte pendant un goto, elle bloquait la navigation.
+    page.add_init_script("window.alert = m => console.log('ALERTE ' + m)")
+    page.on("console", lambda c: alertes.append(c.text) if c.text.startswith("ALERTE") else None)
     ouvrir_onglet(page, "players")
     ajouter_joueur(page, "Ana", "Roy", piege, "L300101", "ana.roy@acme.fr")
+    expect(page.get_by_test_id("players-table")).to_contain_text("Ana Roy")
     ajouter_joueur(page, "Bob", "Roy", piege, "L300102", "bob.roy@acme.fr")
     page.get_by_test_id("tab-teams").click()
     ajouter_equipe(page, piege, "Ana Roy", "Bob Roy")

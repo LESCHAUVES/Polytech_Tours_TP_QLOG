@@ -45,7 +45,7 @@ def violations_axe(page: Page, options: dict) -> list[str]:
     "/login": LIBELLES, "/matches#new": LIBELLES, "/profile": LIBELLES,
     "/change-password": LIBELLES, "/admin#teams": LIBELLES, "/admin#pools": LIBELLES,
     "/admin#accounts": LIBELLES,
-    "/planning": "Cases vides du calendrier : boutons sans nom",
+    "/planning": "ANO-021 : Cases vides du calendrier : boutons sans nom",
 })
 def test_tsp41_scan_axe(page: Page, cible: str):
     # Date fixe : un mois qui commence un lundi n'a pas de case vide dans le calendrier.
@@ -57,14 +57,14 @@ def test_tsp41_scan_axe(page: Page, cible: str):
 
 
 # ── TSP42 ──
-@pages({"/matches#new": "Texte trop clair sur /matches : « vs » et bouton Annuler"})
+@pages({"/matches#new": "ANO-020 : Texte trop clair sur /matches : « vs » et bouton Annuler"})
 def test_tsp42_contraste_texte(page: Page, cible: str):
     ouvrir(page, cible)
     assert violations_axe(page, {"runOnly": {"type": "rule", "values": ["color-contrast"]}}) == []
 
 
 # ── TSP43 ──
-@pages({p: "Le menu connecté déborde à 320 px (NavBar.vue)" for p in PAGES if p != "/login"})
+@pages({p: "ANO-019 : Le menu connecté déborde à 320 px (NavBar.vue)" for p in PAGES if p != "/login"})
 def test_tsp43_reflow_320px(page: Page, cible: str):
     page.set_viewport_size({"width": 320, "height": 640})
     ouvrir(page, cible)
@@ -141,14 +141,14 @@ def test_tsp46_calendrier(page: Page):
 
 
 # ── TSP47 ──
-@bug_connu("Boutons « Supprimer » tous identiques : l'élément visé n'est pas annoncé")
+@bug_connu("ANO-022 : Boutons « Supprimer » tous identiques : l'élément visé n'est pas annoncé")
 def test_tsp47_boutons_explicites(page: Page):
     ouvrir(page, "/admin#players")
     ligne = page.get_by_test_id("players-table").locator("tr", has_text="Jean Joueur")
     expect(ligne.get_by_role("button")).to_have_accessible_name(re.compile("Jean Joueur"))
 
 
-@bug_connu("Onglets d'administration sans role=tab ni aria-selected")
+@bug_connu("ANO-023 : Onglets d'administration sans role=tab ni aria-selected")
 def test_tsp47_onglets(page: Page):
     ouvrir(page, "/admin#players")
     expect(page.get_by_role("tab")).to_have_count(4)
@@ -161,7 +161,7 @@ def test_tsp47_entetes_de_tableau(page: Page):
 
 
 # ── TSP48 ──
-@pages({"/": "Accueil : titres h3 juste après le h1"})
+@pages({"/": "ANO-024 : Accueil : titres h3 juste après le h1"})
 def test_tsp48_structure(page: Page, cible: str):
     ouvrir(page, cible)
     expect(page.locator("html")).to_have_attribute("lang", "fr")
@@ -186,7 +186,7 @@ def test_tsp48_titres_de_page_differents(page: Page):
     assert len(titres) == len(chemins), titres
 
 
-@bug_connu("Emojis décoratifs lus par les lecteurs d'écran (pas de aria-hidden)")
+@bug_connu("ANO-025 : Emojis décoratifs lus par les lecteurs d'écran (pas de aria-hidden)")
 def test_tsp48_emojis_masques(page: Page):
     ouvrir(page, "/")
     emojis = page.locator("body *").evaluate_all(
@@ -198,7 +198,7 @@ def test_tsp48_emojis_masques(page: Page):
 
 
 # ── TSP49 ──
-@bug_connu("Pas de lien « Aller au contenu » en premier")
+@bug_connu("ANO-026 : Pas de lien « Aller au contenu » en premier")
 def test_tsp49_lien_evitement(page: Page):
     page.goto(f"{BASE_URL}/login")
     expect(page.get_by_test_id("email")).to_be_visible()
@@ -243,7 +243,7 @@ def test_tsp49_tout_est_atteint_dans_l_ordre(page: Page, cible: str):
 
 
 # ── TSP50 ──
-@bug_connu("Aucun attribut autocomplete sur les champs d'identité")
+@bug_connu("ANO-027 : Aucun attribut autocomplete sur les champs d'identité")
 @pytest.mark.parametrize("cible, attendus", [
     ("/login", {"email": "username|email", "password": "current-password"}),
     ("/change-password", {"current": "current-password", "new": "new-password",
